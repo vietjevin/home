@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Forest of Blood</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background-color: #030405;
+      color: #b8c0c8;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      overflow-x: hidden;
+    }
+
+    /* FIXED CUSTOM SVG BACKGROUND */
+    #custom-bg-svg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      object-position: center;
+      z-index: 0;
+      pointer-events: none;
+      animation: subtleSway 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes subtleSway {
+      0% { transform: scale(1.02) translate(0, 0); }
+      100% { transform: scale(1.05) translate(-8px, -4px); }
+    }
+
+    /* Subtle analog grain & heavy vignette */
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, transparent 25%, rgba(0, 0, 0, 0.85) 95%);
+    }
+
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 3px,
+        rgba(0, 0, 0, 0.16) 4px
+      );
+      opacity: 0.5;
+    }
+
+    /* Music toggle button */
+    .audio-control {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 100;
+      background: rgba(5, 7, 9, 0.65);
+      border: 1px solid rgba(150, 165, 180, 0.2);
+      color: #7c8996;
+      padding: 8px 16px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.4s ease;
+    }
+
+    .audio-control:hover {
+      border-color: rgba(210, 220, 230, 0.55);
+      color: #dce4ec;
+    }
+
+    /* MAIN MENU (Scrollable) */
+    #main-menu {
+      position: relative;
+      z-index: 3;
+      min-height: 170vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 24px;
+    }
+
+    .hero-section {
+      position: relative;
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .eyebrow {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      color: #4f5c68;
+      margin-bottom: 18px;
+    }
+
+    .game-title {
+      font-size: 2.7rem;
+      font-weight: normal;
+      letter-spacing: 9px;
+      text-transform: uppercase;
+      color: #cfd6de;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.95);
+      margin-bottom: 16px;
+    }
+
+    .subtitle {
+      font-style: italic;
+      font-size: 0.98rem;
+      color: #5e6c7a;
+      margin-bottom: 65px;
+      letter-spacing: 1.5px;
+    }
+
+    .menu-buttons {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 220px;
+    }
+
+    .btn {
+      background: rgba(6, 8, 11, 0.78);
+      border: 1px solid rgba(140, 155, 170, 0.22);
+      color: #b8c4d0;
+      padding: 14px 20px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.92rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(2px);
+      transition: all 0.4s ease;
+    }
+
+    .btn:hover {
+      background: rgba(200, 215, 230, 0.1);
+      border-color: rgba(200, 215, 230, 0.65);
+      color: #ffffff;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 30px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 3px;
+      color: #45515e;
+      animation: breathe 4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    /* Scrollable cryptic reading section */
+    .lore-section {
+      max-width: 580px;
+      margin-top: 40px;
+      padding: 70px 30px 100px;
+      background: linear-gradient(to bottom, rgba(4, 6, 8, 0.75), rgba(3, 4, 6, 0.92));
+      border-top: 1px solid rgba(140, 155, 170, 0.12);
+      line-height: 2.05;
+      color: #768492;
+      text-align: center;
+    }
+
+    .lore-section h2 {
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: normal;
+      color: #a4b2c0;
+      margin-bottom: 24px;
+      letter-spacing: 4px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+    }
+
+    .lore-section p {
+      margin-bottom: 22px;
+      font-size: 1rem;
+    }
+
+    .lore-quote {
+      font-style: italic;
+      color: #8f9ead;
+      margin: 34px 0;
+      padding: 4px 18px;
+      border-left: 1px solid rgba(140, 155, 170, 0.25);
+      border-right: 1px solid rgba(140, 155, 170, 0.25);
+    }
+
+    /* BLACK INTRO SCREEN AFTER CLICKING PLAY */
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      background-color: #000000;
+      color: #ffffff;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 200;
+      padding: 20px;
+      text-align: center;
+    }
+
+    #intro-text {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.45rem;
+      letter-spacing: 3px;
+      min-height: 2.2rem;
+      margin-bottom: 45px;
+      color: #f2f2f2;
+    }
+
+    /* Square box for Chapter 1 */
+    #chapter-box {
+      display: none;
+      border: 1px solid #ffffff;
+      padding: 20px 44px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 1.15rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: #000000;
+      cursor: pointer;
+      animation: fadeIn 1.2s ease forwards;
+      transition: all 0.35s ease;
+    }
+
+    #chapter-box:hover {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    /* CREDITS MODAL */
+    #credits-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 3, 5, 0.92);
+      backdrop-filter: blur(5px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 150;
+    }
+
+    .credits-box {
+      border: 1px solid rgba(150, 165, 180, 0.2);
+      background: #06080b;
+      padding: 45px 50px;
+      text-align: center;
+      max-width: 420px;
+      width: 90%;
+    }
+
+    .credits-box h2 {
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: normal;
+      letter-spacing: 5px;
+      margin-bottom: 28px;
+      font-size: 1.1rem;
+      color: #c8d2dc;
+    }
+
+    .credit-item {
+      margin: 20px 0;
+      font-size: 1.05rem;
+      color: #dce4ec;
+      letter-spacing: 1px;
+    }
+
+    .credit-role {
+      font-family: 'Courier New', Courier, monospace;
+      color: #5d6c7a;
+      font-size: 0.78rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .discord-link {
+      display: inline-block;
+      margin-top: 10px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.84rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: #9fb0c0;
+      border: 1px solid rgba(159, 176, 192, 0.25);
+      padding: 6px 14px;
+      transition: all 0.3s ease;
+    }
+
+    .discord-link:hover {
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .close-btn {
+      margin-top: 28px;
+      padding: 10px 28px;
+      font-size: 0.85rem;
+    }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 0.2; transform: translateY(0); }
+      50% { opacity: 0.75; transform: translateY(4px); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- YOUR CUSTOM SVG BACKGROUND: Replace "forest-bg.svg" with your SVG file name -->
+  <img id="custom-bg-svg" src="forest-bg.svg" alt="Background">
+
+  <div class="vignette-overlay"></div>
+  <div class="scanlines"></div>
+
+  <!-- BACKGROUND MUSIC: Change extension if not .mp3 (e.g., background.wav or background.ogg) -->
+  <audio id="bg-music" loop>
+    <source src="background.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- Music toggle button -->
+  <button type="button" class="audio-control" id="music-toggle">SOUND: OFF</button>
+
+  <!-- 1. MAIN MENU -->
+  <div id="main-menu">
+    <div class="hero-section">
+      <div class="eyebrow">03:14 AM // EDGE OF THE WOODS</div>
+      <h1 class="game-title">The Forest of Blood</h1>
+      <p class="subtitle">The trees have not moved in a hundred years.</p>
+
+      <div class="menu-buttons">
+        <button type="button" class="btn" id="play-btn">Play</button>
+        <button type="button" class="btn" id="credits-btn">Credits</button>
+      </div>
+
+      <div class="scroll-hint">scroll down</div>
+    </div>
+
+    <!-- Scrollable cryptic reading section -->
+    <div class="lore-section">
+      <h2>// Field Observation</h2>
+      <p>
+        There are no animals inside the perimeter. No wind reaches the lower branches, yet the fog never stays in the same place twice.
+      </p>
+      <div class="lore-quote">
+        "If you see a faint light between the trunks, do not call out. Nobody out here carries a lantern."
+      </div>
+      <p>
+        Walk slowly. Pay attention to what changes behind you. Headphones are recommended.
+      </p>
+    </div>
+  </div>
+
+  <!-- 2. CREDITS MODAL -->
+  <div id="credits-modal">
+    <div class="credits-box">
+      <h2>CREDITS</h2>
+      <div class="credit-item">
+        <strong>Viet jevin</strong><br>
+        <span class="credit-role">Creator</span><br>
+        <a href="https://discord.gg/YEYGtphnnU" target="_blank" rel="noopener noreferrer" class="discord-link">Discord Server</a>
+      </div>
+      <div class="credit-item">
+        <strong>Draker</strong><br>
+        <span class="credit-role">Made the engine</span>
+      </div>
+      <button type="button" class="btn close-btn" id="close-credits">Back</button>
+    </div>
+  </div>
+
+  <!-- 3. BLACK SCREEN AFTER CLICKING PLAY -->
+  <div id="intro-screen">
+    <div id="intro-text"></div>
+    <button type="button" id="chapter-box">Chapter 1</button>
+  </div>
+
+  <script>
+    const bgMusic = document.getElementById('bg-music');
+    const musicToggle = document.getElementById('music-toggle');
+    const playBtn = document.getElementById('play-btn');
+    const creditsBtn = document.getElementById('credits-btn');
+    const closeCreditsBtn = document.getElementById('close-credits');
+    const creditsModal = document.getElementById('credits-modal');
+    const introScreen = document.getElementById('intro-screen');
+    const introText = document.getElementById('intro-text');
+    const chapterBox = document.getElementById('chapter-box');
+
+    let isPlaying = false;
+    let typingTimer = null;
+    let chapterTimer = null;
+
+    function toggleMusic() {
+      if (isPlaying) {
+        bgMusic.pause();
+        musicToggle.textContent = 'SOUND: OFF';
+        isPlaying = false;
+      } else {
+        bgMusic.play().then(() => {
+          musicToggle.textContent = 'SOUND: ON';
+          isPlaying = true;
+        }).catch(() => {});
+      }
+    }
+
+    musicToggle.addEventListener('click', toggleMusic);
+
+    document.addEventListener('click', () => {
+      if (!isPlaying && bgMusic.paused) {
+        bgMusic.play().then(() => {
+          musicToggle.textContent = 'SOUND: ON';
+          isPlaying = true;
+        }).catch(() => {});
+      }
+    }, { once: true });
+
+    creditsBtn.addEventListener('click', () => {
+      creditsModal.style.display = 'flex';
+    });
+
+    closeCreditsBtn.addEventListener('click', () => {
+      creditsModal.style.display = 'none';
+    });
+
+    playBtn.addEventListener('click', () => {
+      clearInterval(typingTimer);
+      clearTimeout(chapterTimer);
+
+      introScreen.style.display = 'flex';
+      introText.textContent = '';
+      chapterBox.style.display = 'none';
+
+      const message = 'Welcome to the forest of blood';
+      let index = 0;
+
+      typingTimer = setInterval(() => {
+        if (index < message.length) {
+          introText.textContent += message.charAt(index);
+          index++;
+        } else {
+          clearInterval(typingTimer);
+          chapterTimer = setTimeout(() => {
+            chapterBox.style.display = 'inline-block';
+          }, 900);
+        }
+      }, 85);
+    });
+
+    chapterBox.addEventListener('click', () => {
+      window.location.href = 'https://viet-jevin.itch.io/incrediblood-chapter-1';
+    });
+  </script>
+
+</body>
+</html>
+```[cite: 1, 3]
+
+### Cách kiểm tra nhanh
+1. Lưu đè code mới vào `index.html` và mở trang bằng trình duyệt (hoặc chạy qua local server/GitHub Pages).
+2. Bấm **Play**, đợi chữ chạy xong và hiện nút **Chapter 1**, sau đó bấm vào **Chapter 1**[cite: 3].
+3. Nếu trình duyệt chuyển thẳng sang `[https://viet-jevin.itch.io/incrediblood-chapter-1](https://viet-jevin.itch.io/incrediblood-chapter-1)` (hoặc mở tab mới nếu đổi sang `window.open(..., '_blank', 'noopener,noreferrer')`) thì link đã hoạt động đúng[cite: 1, 3].
+
+<FollowUp label="Bạn muốn nút Chapter 1 mở tab mới hay nhúng thẳng khung game vào trang?" query="Nút Chapter 1 nên mở tab mới hay nhúng thẳng khung game vào trang, và sửa code như thế nào?"/>
